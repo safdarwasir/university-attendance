@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SE ATTENDEANCE</title>
+    <!-- Tailwind CSS for clean, modern, responsive university portal styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for IDs/Timestamps -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons for crisp academic and biometric iconography -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        uni: {
+                            navy: '#0f172a',
+                            blue: '#1e3a8a',
+                            accent: '#2563eb',
+                            gold: '#d97706',
+                            light: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations specifically for the biometric fingerprint scanner */
+        @keyframes scanLaser {
+            0%, 100% { top: 8%; opacity: 0.4; }
+            50% { top: 88%; opacity: 1; }
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            70% { transform: scale(1.15); opacity: 0; }
+            100% { transform: scale(0.95); opacity: 0; }
+        }
+
+        .scanner-laser {
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #3b82f6, #60a5fa, #3b82f6, transparent);
+            box-shadow: 0 0 12px 2px rgba(59, 130, 246, 0.8);
+            border-radius: 9999px;
+            animation: scanLaser 1.8s ease-in-out infinite;
+            display: none;
+        }
+
+        .scanning .scanner-laser {
+            display: block;
+        }
+
+        .scanning .scanner-ring {
+            animation: pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+
+        .scanner-pad {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .scanner-pad:hover {
+            transform: translateY(-2px);
+        }
+
+        .scanner-pad:active {
+            transform: scale(0.97);
+        }
+
+        /* Custom subtle scrollbar for roster table */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- =====================================================================
+         TOP UNIVERSITY HEADER & LIVE SESSION BAR
+    ====================================================================== -->
+    <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- University Brand & Course Metadata -->
+                <div class="flex items-start sm:items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-inner shrink-0 border border-blue-400/30">
+                        <i class="ph-bold ph-fingerprint text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/20">
+                                SE-A • Fall Semester
+                            </span>
+                            <span id="hardwareBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/20 flex items-center gap-1">
+                                <i class="ph-fill ph-cpu"></i> Checking Biometric Sensor...
+                            </span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
+                            AUP Software Engineering & Online Attendance
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1 mt-0.5">
+                            <span class="flex items-center gap-1.5"><i class="ph ph-chalkboard-teacher text-blue-400"></i> Prof. Dr. Arshad Mahmood</span>
+                            <span class="flex items-center gap-1.5"><i class="ph ph-buildings text-blue-400"></i> Hall B-104, Main Campus</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Live Date, Digital Clock & Mode Switch -->
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-700/80">
+                    <!-- Page Navigation -->
+                    <div class="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-lg border border-slate-700">
+                        <button type="button" id="navStudentBtn" onclick="switchPage('student')"
+                            class="text-xs font-semibold px-3 py-1.5 rounded-md bg-blue-600 text-white transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="ph-bold ph-fingerprint"></i>
+                            <span>Student Portal</span>
+                        </button>
+                        <button type="button" id="navAdminBtn" onclick="switchPage('admin')"
+                            class="text-xs font-semibold px-3 py-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="ph-bold ph-shield-star"></i>
+                            <span id="adminNavLabel">Admin / CR</span>
+                        </button>
+                    </div>
+
+                    <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+
+                    <div class="text-left sm:text-right">
+                        <div id="liveDate" class="text-xs font-medium text-slate-400">Loading date...</div>
+                        <div id="liveClock" class="text-base sm:text-lg font-mono font-bold text-blue-400 tracking-tight">00:00:00 AM</div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+                    <button id="toggleSimModeBtn" onclick="toggleSimulatorMode()" title="Switch between Real Hardware WebAuthn and Simulator Mode"
+                        class="text-xs font-medium px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition flex items-center gap-1.5 border border-slate-600">
+                        <i class="ph ph-sliders-horizontal text-blue-400 text-sm"></i>
+                        <span id="simModeLabel">Mode: Auto</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         TOAST / INLINE NOTIFICATION BANNER (Replaces alert/confirm)
+    ====================================================================== -->
+    <div id="notificationContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =====================================================================
+         CONFIRMATION MODAL (Custom accessible replacement for window.confirm)
+    ====================================================================== -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="ph-bold ph-warning text-xl"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed mb-6">
+                Are you sure you want to proceed?
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                    Cancel
+                </button>
+                <button id="confirmProceedBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">
+                    Yes, Proceed
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MAIN CONTENT AREA (STUDENT PORTAL)
+    ====================================================================== -->
+    <main id="studentPage" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- SUMMARY METRICS CARDS -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Enrolled</p>
+                    <p id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-users-three text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Present Today</p>
+                    <p id="statPresent" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-check-circle text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">Absent</p>
+                    <p id="statAbsent" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-x-circle text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Attendance Rate</p>
+                    <p id="statRate" class="text-2xl sm:text-3xl font-bold text-blue-600 mt-1">0%</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <i class="ph-duotone ph-chart-pie-slice text-2xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- BIOMETRIC ENROLLMENT & DAILY CHECK-IN GRID -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- LEFT COLUMN: STUDENT FINGERPRINT ENROLLMENT (5 Cols) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <i class="ph-bold ph-user-plus text-lg"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">1. Student Biometric Enrollment</h2>
+                                <p class="text-xs text-slate-500">Register new student & bind fingerprint credential</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="enrollForm" class="space-y-4">
+                        <div>
+                            <label for="studentName" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Full Student Name
+                            </label>
+                            <div class="relative">
+                                <i class="ph ph-student absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                                <input type="text" id="studentName" required placeholder="e.g., Ayesha Siddiqui"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="studentId" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                                University Roll / Student ID
+                            </label>
+                            <div class="relative">
+                                <i class="ph ph-identification-card absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                                <input type="text" id="studentId" required placeholder="e.g., 2026-CS-104"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" id="enrollBtn"
+                                class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="ph-bold ph-fingerprint text-lg text-blue-400"></i>
+                                <span>Scan & Enroll Fingerprint</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Technical Note on WebAuthn Security -->
+                <div class="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 space-y-1">
+                    <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+                        <i class="ph-fill ph-shield-check text-blue-600 text-sm"></i>
+                        How Biometric Binding Works
+                    </div>
+                    <p class="leading-relaxed">
+                        Uses W3C <strong>WebAuthn</strong> (<code class="text-[11px] bg-slate-200/70 px-1 rounded">navigator.credentials.create</code>) for Touch ID / Windows Hello / Android sensors over HTTPS, with automatic fallback simulation in restricted iframes.
+                    </p>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: DAILY ATTENDANCE FINGERPRINT SCANNER (7 Cols) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i class="ph-bold ph-scan text-lg"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">2. Daily Attendance Check-In</h2>
+                                <p class="text-xs text-slate-500">Select student profile and verify fingerprint to mark Present</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Session Active
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                        <!-- Student Selection Input -->
+                        <div class="md:col-span-7 space-y-4">
+                            <div>
+                                <label for="checkinSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                                    Select Enrolled Student
+                                </label>
+                                <select id="checkinSelect"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <option value="">-- Choose Student from Roster --</option>
+                                </select>
+                            </div>
+
+                            <div class="relative flex py-1 items-center">
+                                <div class="flex-grow border-t border-slate-200"></div>
+                                <span class="flex-shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or Type Roll ID</span>
+                                <div class="flex-grow border-t border-slate-200"></div>
+                            </div>
+
+                            <div>
+                                <label for="checkinIdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                                    Quick Student ID Lookup
+                                </label>
+                                <input type="text" id="checkinIdInput" placeholder="Enter ID (e.g. 2026-CS-101)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+
+                            <!-- Selected Student Preview Card -->
+                            <div id="selectedStudentCard" class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 hidden">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p id="previewName" class="text-sm font-bold text-slate-900">Student Name</p>
+                                        <p id="previewId" class="text-xs font-mono text-slate-600">ID: ---</p>
+                                    </div>
+                                    <span id="previewStatus" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                                        Pending Scan
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Touch Fingerprint Scanner Pad -->
+                        <div class="md:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-inner">
+                            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-3">
+                                Biometric Sensor Pad
+                            </p>
+
+                            <button type="button" id="scannerPad" onclick="triggerAttendanceScan()"
+                                class="scanner-pad relative w-28 h-28 rounded-full bg-slate-800 border-2 border-blue-500/50 flex items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-blue-500/30 group"
+                                aria-label="Touch Fingerprint Scanner">
+                                <!-- Animated Pulse Ring -->
+                                <span class="scanner-ring absolute inset-0 rounded-full border-2 border-blue-400 pointer-events-none"></span>
+                                <!-- Moving Laser Line -->
+                                <span class="scanner-laser"></span>
+                                <!-- Fingerprint Icon -->
+                                <i id="scannerIcon" class="ph-duotone ph-fingerprint text-6xl text-blue-400 group-hover:text-blue-300 transition-colors"></i>
+                            </button>
+
+                            <p id="scannerPrompt" class="text-xs font-medium text-center text-slate-300 mt-3">
+                                Tap Sensor to Verify
+                            </p>
+                            <span id="scannerSubPrompt" class="text-[10px] text-slate-500 mt-0.5 text-center">
+                                Ready for student authentication
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Action Hint -->
+                <div class="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>Tip: Pre-loaded sample students are included so you can test scanning immediately.</span>
+                    <button type="button" onclick="loadDemoStudents()" class="text-blue-600 hover:text-blue-800 font-semibold underline underline-offset-2">
+                        Restore Sample Class
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             LIVE ATTENDANCE ROSTER & DASHBOARD TABLE
+        ====================================================================== -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Table Toolbar -->
+            <div class="p-5 sm:p-6 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph-duotone ph-list-checks text-blue-600 text-xl"></i>
+                        Live Class Attendance Roster
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Real-time biometric check-in logs persisted in browser storage</p>
+                </div>
+
+                <!-- Search, Filter & Export Controls -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative flex-grow sm:flex-grow-0">
+                        <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="rosterSearch" placeholder="Search name or ID..."
+                            class="w-full sm:w-48 pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <select id="statusFilter" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Present">Present Only</option>
+                        <option value="Absent">Absent Only</option>
+                    </select>
+
+                    <button onclick="exportToCSV()"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-download-simple"></i>
+                        <span>Export CSV</span>
+                    </button>
+
+                    <button onclick="confirmResetSession()"
+                        class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                        <span>New Session</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-5">Student ID</th>
+                            <th class="py-3.5 px-5">Student Name</th>
+                            <th class="py-3.5 px-5">Fingerprint Status</th>
+                            <th class="py-3.5 px-5">Attendance Status</th>
+                            <th class="py-3.5 px-5">Check-In Time</th>
+                            <th class="py-3.5 px-5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rosterTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dynamically populated via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State Message -->
+            <div id="emptyRosterState" class="hidden py-12 px-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i class="ph-duotone ph-users text-2xl"></i>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">No students match your view</p>
+                <p class="text-xs text-slate-500 mt-1">Enroll a student above or clear your search filter.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         ADMIN / CR LOGIN & MONTHLY CLASS ATTENDANCE PAGE
+    ====================================================================== -->
+    <section id="adminPage" class="hidden flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- ADMIN / CR LOGIN FORM -->
+        <div id="adminLoginBox" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 mt-4">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-11 h-11 rounded-xl bg-slate-900 text-blue-400 flex items-center justify-center">
+                    <i class="ph-bold ph-lock-key text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Admin / CR Login</h2>
+                    <p class="text-xs text-slate-500">Sign in to view the monthly attendance of the class</p>
+                </div>
+            </div>
+
+            <form id="adminLoginForm" class="space-y-4">
+                <div>
+                    <label for="adminUsernameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Username
+                    </label>
+                    <div class="relative">
+                        <i class="ph ph-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                        <input type="text" id="adminUsernameInput" required placeholder="Enter username"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="adminPasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <i class="ph ph-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                        <input type="password" id="adminPasswordInput" required placeholder="Enter password"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="ph-bold ph-sign-in text-blue-400 text-lg"></i>
+                    <span>Login to Monthly Attendance</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- MONTHLY CLASS ATTENDANCE DASHBOARD (SHOWN AFTER LOGIN) -->
+        <div id="adminDashboardBox" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                            Admin / CR Authenticated
+                        </span>
+                        <span class="text-xs font-mono text-slate-500">User: safdar</span>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1">Monthly Class Attendance Report (SE-A)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Complete monthly attendance summary and daily class session records</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-2">
+                        <label for="monthFilterInput" class="text-xs font-semibold text-slate-600">Select Month:</label>
+                        <input type="month" id="monthFilterInput"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <button type="button" onclick="recordTodayToMonthlyLog()"
+                        class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-calendar-plus"></i>
+                        <span>Save Today's Attendance</span>
+                    </button>
+                    <button type="button" onclick="exportMonthlyCSV()"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-download-simple"></i>
+                        <span>Export Monthly CSV</span>
+                    </button>
+                    <button type="button" onclick="logoutAdmin()"
+                        class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-sign-out"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- MONTHLY ATTENDANCE TABLE -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Student Monthly Attendance Summary</h3>
+                        <p id="monthlySummarySubtitle" class="text-xs text-slate-500 mt-0.5">Showing monthly totals for selected month</p>
+                    </div>
+                    <span id="monthlyClassesCountBadge" class="text-xs font-mono font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full">
+                        Total Class Days: 0
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-5">Student ID</th>
+                                <th class="py-3.5 px-5">Student Name</th>
+                                <th class="py-3.5 px-5">Today's Status</th>
+                                <th class="py-3.5 px-5">Days Present</th>
+                                <th class="py-3.5 px-5">Days Absent</th>
+                                <th class="py-3.5 px-5">Monthly %</th>
+                                <th class="py-3.5 px-5">Present Dates</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Dynamically populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         FOOTER
+    ====================================================================== -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 University Academic Biometric Attendance Portal • WebAuthn FIDO2 Architecture</p>
+            <button onclick="confirmClearAllData()" class="text-rose-600 hover:text-rose-800 font-medium">
+                Factory Reset All Data
+            </button>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC (WebAuthn API + Fallback Biometric Simulator)
+    ====================================================================== -->
+    <script>
+        /**
+         * ============================================================================
+         * ARCHITECTURAL OVERVIEW: WEBAUTHN BIOMETRICS & FALLBACK SIMULATOR
+         * ============================================================================
+         * 1. Real Biometric Hardware (Web Authentication API):
+         *    - Browsers expose `navigator.credentials.create()` (registration) and
+         *      `navigator.credentials.get()` (verification).
+         *    - Setting `authenticatorSelection.authenticatorAttachment = "platform"`
+         *      instructs the OS to invoke built-in sensors: Apple Touch ID / Face ID,
+         *      Windows Hello Fingerprint, or Android BiometricPrompt.
+         *    - SECURITY REQUIREMENT: WebAuthn strictly requires a Secure Context
+         *      (HTTPS or http://localhost) and a top-level browsing context (not a
+         *      cross-origin sandboxed iframe).
+         *
+         * 2. Seamless Fallback Simulator Mode:
+         *    - When opened inside a sandboxed preview iframe, over `file://`, or on a
+         *      desktop without a fingerprint reader, WebAuthn throws a `SecurityError`
+         *      or `NotAllowedError`.
+         *    - Our `BiometricEngine` automatically detects hardware availability and
+         *      falls back to a realistic cryptographic-style simulated fingerprint scan
+         *      with laser animation so the university portal remains 100% functional
+         *      for demonstrations and classroom testing anywhere.
+         * ============================================================================
+         */
+
+        const STORAGE_KEY = 'unibioscan_students_v1';
+        const MONTHLY_LOG_KEY = 'unibioscan_monthly_logs_v1';
+
+        const ADMIN_USERNAME = 'safdar';
+        const ADMIN_PASSWORD = 'bannu123';
+
+        // Application State
+        let students = [];
+        let monthlyLogs = {}; // Format: { "YYYY-MM-DD": ["2026-CS-101", ...] }
+        let hardwareAvailable = false;
+        let forceSimulator = false; // Users can manually toggle simulator mode if desired
+        let isScanning = false;
+        let isAdminLoggedIn = false;
+
+        // ============================================================================
+        // INITIALIZATION & LIVE CLOCK
+        // ============================================================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            startLiveClock();
+            await detectBiometricHardware();
+            loadStudentsFromStorage();
+            initMonthPicker();
+            setupEventListeners();
+            renderAll();
+        });
+
+        function startLiveClock() {
+            const updateClock = () => {
+                const now = new Date();
+                document.getElementById('liveDate').textContent = now.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+                document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        /**
+         * Checks if the browser supports WebAuthn Platform Authenticators (Touch ID / Windows Hello)
+         * and whether we are in an allowed top-level secure context.
+         */
+        async function detectBiometricHardware() {
+            const badge = document.getElementById('hardwareBadge');
+            try {
+                // Check if PublicKeyCredential exists and if we are not blocked by iframe permissions policy
+                const isTopLevel = (window.self === window.top);
+                if (window.PublicKeyCredential && isTopLevel && window.isSecureContext) {
+                    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+                    hardwareAvailable = available;
+                } else {
+                    hardwareAvailable = false;
+                }
+            } catch (err) {
+                console.warn('WebAuthn hardware check restricted by environment:', err);
+                hardwareAvailable = false;
+            }
+
+            updateModeUI();
+        }
+
+        function toggleSimulatorMode() {
+            forceSimulator = !forceSimulator;
+            updateModeUI();
+            const activeMode = (!forceSimulator && hardwareAvailable) ? 'Hardware WebAuthn' : 'Biometric Simulator';
+            showToast(`Switched scanner engine to ${activeMode}`, 'info');
+        }
+
+        function updateModeUI() {
+            const badge = document.getElementById('hardwareBadge');
+            const label = document.getElementById('simModeLabel');
+            const usingRealHardware = !forceSimulator && hardwareAvailable;
+
+            if (forceSimulator) {
+                label.textContent = 'Mode: Simulator';
+                badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/20 flex items-center gap-1';
+                badge.innerHTML = '<i class="ph-fill ph-flask"></i> Simulator Mode Active';
+            } else if (usingRealHardware) {
+                label.textContent = 'Mode: Auto (HW)';
+                badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/20 flex items-center gap-1';
+                badge.innerHTML = '<i class="ph-fill ph-fingerprint"></i> WebAuthn Sensor Ready';
+            } else {
+                label.textContent = 'Mode: Auto (Sim)';
+                badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/20 flex items-center gap-1';
+                badge.innerHTML = '<i class="ph-fill ph-cpu"></i> Simulator Fallback Ready';
+            }
+        }
+
+        // ============================================================================
+        // ADMIN / CR PAGE NAVIGATION, LOGIN & MONTHLY ATTENDANCE
+        // ============================================================================
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function initMonthPicker() {
+            const monthInput = document.getElementById('monthFilterInput');
+            if (monthInput) {
+                monthInput.value = getTodayDateString().slice(0, 7);
+            }
+        }
+
+        function switchPage(page) {
+            const studentPage = document.getElementById('studentPage');
+            const adminPage = document.getElementById('adminPage');
+            const navStudentBtn = document.getElementById('navStudentBtn');
+            const navAdminBtn = document.getElementById('navAdminBtn');
+
+            if (page === 'admin') {
+                studentPage.classList.add('hidden');
+                adminPage.classList.remove('hidden');
+                navAdminBtn.className = 'text-xs font-semibold px-3 py-1.5 rounded-md bg-blue-600 text-white transition flex items-center gap-1.5 cursor-pointer';
+                navStudentBtn.className = 'text-xs font-semibold px-3 py-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer';
+                updateAdminView();
+            } else {
+                adminPage.classList.add('hidden');
+                studentPage.classList.remove('hidden');
+                navStudentBtn.className = 'text-xs font-semibold px-3 py-1.5 rounded-md bg-blue-600 text-white transition flex items-center gap-1.5 cursor-pointer';
+                navAdminBtn.className = 'text-xs font-semibold px-3 py-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer';
+            }
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('adminUsernameInput').value.trim();
+            const password = document.getElementById('adminPasswordInput').value;
+
+            if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                document.getElementById('adminUsernameInput').value = '';
+                document.getElementById('adminPasswordInput').value = '';
+                document.getElementById('adminNavLabel').textContent = 'Admin / CR (Logged In)';
+                updateAdminView();
+                showToast('Welcome Admin / CR! Monthly attendance unlocked.', 'success');
+            } else {
+                showToast('Invalid username or password.', 'error');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            document.getElementById('adminNavLabel').textContent = 'Admin / CR';
+            updateAdminView();
+            showToast('Logged out of Admin / CR portal.', 'info');
+        }
+
+        function updateAdminView() {
+            const loginBox = document.getElementById('adminLoginBox');
+            const dashboardBox = document.getElementById('adminDashboardBox');
+
+            if (isAdminLoggedIn) {
+                loginBox.classList.add('hidden');
+                dashboardBox.classList.remove('hidden');
+                syncTodayToMonthlyLog(true);
+                renderMonthlyTable();
+            } else {
+                dashboardBox.classList.add('hidden');
+                loginBox.classList.remove('hidden');
+            }
+        }
+
+        function syncTodayToMonthlyLog(silent = true) {
+            const todayKey = getTodayDateString();
+            const presentIds = students.filter(s => s.status === 'Present').map(s => s.id);
+            monthlyLogs[todayKey] = presentIds;
+            saveStudentsToStorage();
+            if (!silent) {
+                showToast(`Saved today's (${todayKey}) attendance to monthly record.`, 'success');
+            }
+        }
+
+        function recordTodayToMonthlyLog() {
+            syncTodayToMonthlyLog(false);
+            renderMonthlyTable();
+        }
+
+        function renderMonthlyTable() {
+            if (!isAdminLoggedIn) return;
+
+            const selectedMonth = document.getElementById('monthFilterInput').value || getTodayDateString().slice(0, 7);
+            const monthDates = Object.keys(monthlyLogs)
+                .filter(dateStr => dateStr.startsWith(selectedMonth))
+                .sort();
+
+            const totalClassDays = monthDates.length;
+            document.getElementById('monthlyClassesCountBadge').textContent = `Total Class Days (${selectedMonth}): ${totalClassDays}`;
+            document.getElementById('monthlySummarySubtitle').textContent = `Showing monthly attendance records for ${selectedMonth}`;
+
+            const tbody = document.getElementById('monthlyTableBody');
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 px-5 text-center text-xs text-slate-400">
+                            No students enrolled in the class roster.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            students.forEach(s => {
+                const presentDates = monthDates.filter(d => Array.isArray(monthlyLogs[d]) && monthlyLogs[d].includes(s.id));
+                const daysPresent = presentDates.length;
+                const daysAbsent = Math.max(0, totalClassDays - daysPresent);
+                const monthlyPct = totalClassDays > 0 ? Math.round((daysPresent / totalClassDays) * 100) : 0;
+
+                const pctColor = monthlyPct >= 75
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (monthlyPct >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-mono text-xs font-semibold text-slate-700">${escapeHtml(s.id)}</td>
+                    <td class="py-3.5 px-5 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+                    <td class="py-3.5 px-5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${s.status === 'Present' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${s.status}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-5 font-mono text-xs font-bold text-emerald-700">${daysPresent}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs font-bold text-rose-700">${daysAbsent}</td>
+                    <td class="py-3.5 px-5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-bold ${pctColor}">
+                            ${monthlyPct}%
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-5 font-mono text-xs text-slate-500">
+                        ${presentDates.length > 0 ? escapeHtml(presentDates.map(d => d.slice(5)).join(', ')) : 'None'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function exportMonthlyCSV() {
+            if (students.length === 0) {
+                showToast('No student records to export.', 'warning');
+                return;
+            }
+            const selectedMonth = document.getElementById('monthFilterInput').value || getTodayDateString().slice(0, 7);
+            const monthDates = Object.keys(monthlyLogs)
+                .filter(dateStr => dateStr.startsWith(selectedMonth))
+                .sort();
+            const totalClassDays = monthDates.length;
+
+            const headers = ['Month', 'Student ID', 'Student Name', 'Days Present', 'Days Absent', 'Total Class Days', 'Monthly Percentage', 'Present Dates'];
+            const rows = students.map(s => {
+                const presentDates = monthDates.filter(d => Array.isArray(monthlyLogs[d]) && monthlyLogs[d].includes(s.id));
+                const daysPresent = presentDates.length;
+                const daysAbsent = Math.max(0, totalClassDays - daysPresent);
+                const monthlyPct = totalClassDays > 0 ? Math.round((daysPresent / totalClassDays) * 100) + '%' : '0%';
+                return [
+                    selectedMonth,
+                    s.id,
+                    s.name,
+                    daysPresent,
+                    daysAbsent,
+                    totalClassDays,
+                    monthlyPct,
+                    presentDates.join(' | ') || 'None'
+                ];
+            });
+
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `SE_A_Monthly_Attendance_${selectedMonth}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Exported monthly attendance report for ${selectedMonth}.`, 'success');
+        }
+
+        // ============================================================================
+        // STORAGE & SAMPLE DATA
+        // ============================================================================
+        function loadStudentsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const rawMonthly = localStorage.getItem(MONTHLY_LOG_KEY);
+                monthlyLogs = rawMonthly ? JSON.parse(rawMonthly) : {};
+                if (raw) {
+                    students = JSON.parse(raw);
+                } else {
+                    loadDemoStudents(true);
+                }
+            } catch (e) {
+                console.error('Failed to read localStorage:', e);
+                loadDemoStudents(true);
+            }
+        }
+
+        function saveStudentsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+                localStorage.setItem(MONTHLY_LOG_KEY, JSON.stringify(monthlyLogs));
+            } catch (e) {
+                console.error('Failed to save to localStorage:', e);
+                showToast('Browser storage quota exceeded or blocked.', 'error');
+            }
+        }
+
+        function loadDemoStudents(silent = false) {
+            students = [
+                {
+                    id: '2026-CS-101',
+                    name: 'Zainab Tariq',
+                    credentialId: 'sim-cred-2026-cs-101',
+                    biometricType: 'Simulated Biometric',
+                    status: 'Present',
+                    checkInTime: '09:04:18 AM'
+                },
+                {
+                    id: '2026-CS-102',
+                    name: 'Bilal Ahmed Khan',
+                    credentialId: 'sim-cred-2026-cs-102',
+                    biometricType: 'Simulated Biometric',
+                    status: 'Absent',
+                    checkInTime: null
+                },
+                {
+                    id: '2026-CS-103',
+                    name: 'Hira Manzoor',
+                    credentialId: 'sim-cred-2026-cs-103',
+                    biometricType: 'Simulated Biometric',
+                    status: 'Absent',
+                    checkInTime: null
+                }
+            ];
+            syncTodayToMonthlyLog(true);
+            saveStudentsToStorage();
+            renderAll();
+            if (!silent) {
+                showToast('Sample university class roster restored.', 'info');
+            }
+        }
+
+        // ============================================================================
+        // EVENT LISTENERS
+        // ============================================================================
+        function setupEventListeners() {
+            // Enrollment form submission
+            document.getElementById('enrollForm').addEventListener('submit', handleEnrollStudent);
+
+            // Admin / CR login form submission
+            document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
+
+            // Month filter change
+            document.getElementById('monthFilterInput').addEventListener('change', renderMonthlyTable);
+
+            // Dropdown selection sync
+            const selectEl = document.getElementById('checkinSelect');
+            const idInputEl = document.getElementById('checkinIdInput');
+
+            selectEl.addEventListener('change', () => {
+                if (selectEl.value) {
+                    idInputEl.value = selectEl.value;
+                }
+                updateSelectedStudentPreview();
+            });
+
+            // Quick ID typing sync
+            idInputEl.addEventListener('input', () => {
+                const typedId = idInputEl.value.trim().toUpperCase();
+                const matched = students.find(s => s.id.toUpperCase() === typedId);
+                selectEl.value = matched ? matched.id : '';
+                updateSelectedStudentPreview();
+            });
+
+            // Roster search and filter
+            document.getElementById('rosterSearch').addEventListener('input', renderRosterTable);
+            document.getElementById('statusFilter').addEventListener('change', renderRosterTable);
+        }
+
+        function getActiveTargetStudentId() {
+            const selectVal = document.getElementById('checkinSelect').value.trim().toUpperCase();
+            const inputVal = document.getElementById('checkinIdInput').value.trim().toUpperCase();
+            return inputVal || selectVal;
+        }
+
+        function updateSelectedStudentPreview() {
+            const card = document.getElementById('selectedStudentCard');
+            const targetId = getActiveTargetStudentId();
+
+            if (!targetId) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            const student = students.find(s => s.id.toUpperCase() === targetId);
+            card.classList.remove('hidden');
+
+            if (student) {
+                document.getElementById('previewName').textContent = student.name;
+                document.getElementById('previewId').textContent = `ID: ${student.id} • ${student.biometricType}`;
+                const statusBadge = document.getElementById('previewStatus');
+                if (student.status === 'Present') {
+                    statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    statusBadge.textContent = `Present (${student.checkInTime})`;
+                } else {
+                    statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                    statusBadge.textContent = 'Ready to Scan';
+                }
+            } else {
+                document.getElementById('previewName').textContent = 'Unregistered Student ID';
+                document.getElementById('previewId').textContent = `ID: ${targetId}`;
+                const statusBadge = document.getElementById('previewStatus');
+                statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+                statusBadge.textContent = 'Not Enrolled';
+            }
+        }
+
+        // ============================================================================
+        // WEBAUTHN + SIMULATOR BIOMETRIC ENGINE
+        // ============================================================================
+        function bufferToBase64url(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function base64urlToBuffer(base64url) {
+            const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
+            const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function randomChallenge(length = 32) {
+            const arr = new Uint8Array(length);
+            window.crypto.getRandomValues(arr);
+            return arr;
+        }
+
+        /**
+         * Registers a fingerprint credential for a student.
+         * Attempts real WebAuthn `navigator.credentials.create()` when available,
+         * and gracefully falls back to a simulated credential if unsupported/restricted.
+         */
+        async function enrollFingerprintCredential(studentId, studentName) {
+            const useHardware = !forceSimulator && hardwareAvailable;
+
+            if (useHardware) {
+                try {
+                    const rpId = window.location.hostname || 'localhost';
+                    const publicKeyCredentialCreationOptions = {
+                        challenge: randomChallenge(),
+                        rp: {
+                            name: 'University Biometric Attendance Portal',
+                            id: rpId
+                        },
+                        user: {
+                            id: new TextEncoder().encode(studentId),
+                            name: `${studentId}@university.edu`,
+                            displayName: studentName
+                        },
+                        pubKeyCredParams: [
+                            { alg: -7, type: 'public-key' },  // ES256
+                            { alg: -257, type: 'public-key' } // RS256
+                        ],
+                        authenticatorSelection: {
+                            authenticatorAttachment: 'platform',
+                            userVerification: 'required',
+                            residentKey: 'discouraged'
+                        },
+                        timeout: 60000,
+                        attestation: 'none'
+                    };
+
+                    const credential = await navigator.credentials.create({
+                        publicKey: publicKeyCredentialCreationOptions
+                    });
+
+                    if (credential && credential.rawId) {
+                        return {
+                            credentialId: bufferToBase64url(credential.rawId),
+                            biometricType: 'WebAuthn Hardware'
+                        };
+                    }
+                } catch (err) {
+                    console.warn('WebAuthn registration fell back to simulator:', err.name, err.message);
+                    showToast(`Hardware prompt bypassed (${err.name}). Using Biometric Simulator.`, 'info');
+                }
+            }
+
+            // Simulated fingerprint capture delay
+            await simulateScanDelay(1200);
+            return {
+                credentialId: 'sim-cred-' + studentId.toLowerCase() + '-' + Math.random().toString(36).substring(2, 8),
+                biometricType: 'Simulated Biometric'
+            };
+        }
+
+        /**
+         * Verifies a student's fingerprint credential for attendance check-in.
+         */
+        async function verifyFingerprintCredential(student) {
+            const useHardware = !forceSimulator && hardwareAvailable && student.biometricType === 'WebAuthn Hardware';
+
+            if (useHardware) {
+                try {
+                    const allowCredentials = student.credentialId ? [{
+                        id: base64urlToBuffer(student.credentialId),
+                        type: 'public-key',
+                        transports: ['internal']
+                    }] : [];
+
+                    const assertion = await navigator.credentials.get({
+                        publicKey: {
+                            challenge: randomChallenge(),
+                            rpId: window.location.hostname || 'localhost',
+                            allowCredentials,
+                            userVerification: 'required',
+                            timeout: 60000
+                        }
+                    });
+
+                    if (assertion) {
+                        return { verified: true, method: 'WebAuthn Hardware' };
+                    }
+                } catch (err) {
+                    console.warn('WebAuthn verification fell back to simulator:', err.name, err.message);
+                    showToast(`Hardware scan unavailable (${err.name}). Running simulator verification.`, 'info');
+                }
+            }
+
+            await simulateScanDelay(1300);
+            return { verified: true, method: 'Simulated Biometric' };
+        }
+
+        function simulateScanDelay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // ============================================================================
+        // STUDENT ENROLLMENT & ATTENDANCE SCAN HANDLERS
+        // ============================================================================
+        async function handleEnrollStudent(e) {
+            e.preventDefault();
+            if (isScanning) return;
+
+            const nameInput = document.getElementById('studentName');
+            const idInput = document.getElementById('studentId');
+            const enrollBtn = document.getElementById('enrollBtn');
+
+            const name = nameInput.value.trim();
+            const id = idInput.value.trim().toUpperCase();
+
+            if (!name || !id) {
+                showToast('Please enter both student name and roll ID.', 'warning');
+                return;
+            }
+
+            if (students.some(s => s.id.toUpperCase() === id)) {
+                showToast(`Student ID "${id}" is already enrolled in the roster.`, 'error');
+                return;
+            }
+
+            isScanning = true;
+            enrollBtn.disabled = true;
+            enrollBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-lg text-blue-400"></i><span>Scanning Fingerprint...</span>';
+            showToast(`Place finger on sensor to enroll ${name}...`, 'info');
+
+            const bioData = await enrollFingerprintCredential(id, name);
+
+            const newStudent = {
+                id,
+                name,
+                credentialId: bioData.credentialId,
+                biometricType: bioData.biometricType,
+                status: 'Absent',
+                checkInTime: null
+            };
+
+            students.push(newStudent);
+            saveStudentsToStorage();
+            renderAll();
+
+            // Pre-select newly enrolled student for easy testing
+            document.getElementById('checkinSelect').value = id;
+            document.getElementById('checkinIdInput').value = id;
+            updateSelectedStudentPreview();
+
+            nameInput.value = '';
+            idInput.value = '';
+            isScanning = false;
+            enrollBtn.disabled = false;
+            enrollBtn.innerHTML = '<i class="ph-bold ph-fingerprint text-lg text-blue-400"></i><span>Scan & Enroll Fingerprint</span>';
+
+            showToast(`${name} (${id}) enrolled via ${bioData.biometricType}!`, 'success');
+        }
+
+        async function triggerAttendanceScan() {
+            if (isScanning) return;
+
+            const targetId = getActiveTargetStudentId();
+            if (!targetId) {
+                showToast('Please select a student or enter a Student ID before scanning.', 'warning');
+                document.getElementById('checkinSelect').focus();
+                return;
+            }
+
+            const student = students.find(s => s.id.toUpperCase() === targetId);
+            if (!student) {
+                showToast(`No enrolled student found with ID "${targetId}". Enroll them first.`, 'error');
+                return;
+            }
+
+            if (student.status === 'Present') {
+                showToast(`${student.name} (${student.id}) is already marked Present at ${student.checkInTime}.`, 'info');
+                return;
+            }
+
+            const pad = document.getElementById('scannerPad');
+            const prompt = document.getElementById('scannerPrompt');
+            const subPrompt = document.getElementById('scannerSubPrompt');
+            const icon = document.getElementById('scannerIcon');
+
+            isScanning = true;
+            pad.classList.add('scanning', 'border-blue-400');
+            icon.className = 'ph-duotone ph-fingerprint text-6xl text-blue-300';
+            prompt.textContent = `Scanning ${student.name}...`;
+            subPrompt.textContent = 'Hold finger steady on sensor';
+
+            const result = await verifyFingerprintCredential(student);
+
+            pad.classList.remove('scanning', 'border-blue-400');
+            isScanning = false;
+
+            if (result.verified) {
+                const nowTime = new Date().toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                student.status = 'Present';
+                student.checkInTime = nowTime;
+                syncTodayToMonthlyLog(true);
+                saveStudentsToStorage();
+                renderAll();
+                updateSelectedStudentPreview();
+
+                icon.className = 'ph-duotone ph-check-circle text-6xl text-emerald-400';
+                prompt.textContent = 'Verified • Marked Present';
+                subPrompt.textContent = `${student.id} checked in at ${nowTime}`;
+                showToast(`Attendance marked Present for ${student.name} (${nowTime})`, 'success');
+
+                setTimeout(() => {
+                    if (!isScanning) {
+                        icon.className = 'ph-duotone ph-fingerprint text-6xl text-blue-400 group-hover:text-blue-300 transition-colors';
+                        prompt.textContent = 'Tap Sensor to Verify';
+                        subPrompt.textContent = 'Ready for student authentication';
+                    }
+                }, 2500);
+            }
+        }
+
+        function toggleStudentStatus(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            if (student.status === 'Present') {
+                student.status = 'Absent';
+                student.checkInTime = null;
+                showToast(`Marked ${student.name} as Absent.`, 'info');
+            } else {
+                student.status = 'Present';
+                student.checkInTime = new Date().toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                showToast(`Marked ${student.name} as Present.`, 'success');
+            }
+
+            syncTodayToMonthlyLog(true);
+            saveStudentsToStorage();
+            renderAll();
+            updateSelectedStudentPreview();
+        }
+
+        function deleteStudent(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            openConfirmModal(
+                'Remove Student',
+                `Remove ${student.name} (${student.id}) and their enrolled fingerprint record from the class roster?`,
+                () => {
+                    students = students.filter(s => s.id !== studentId);
+                    saveStudentsToStorage();
+                    renderAll();
+                    updateSelectedStudentPreview();
+                    showToast(`Removed ${student.name} from roster.`, 'info');
+                }
+            );
+        }
+
+        function confirmResetSession() {
+            if (students.length === 0) {
+                showToast('Roster is already empty.', 'info');
+                return;
+            }
+            openConfirmModal(
+                'Start New Attendance Session',
+                'This will reset all students to Absent and clear today\'s check-in timestamps while keeping enrolled fingerprints.',
+                () => {
+                    students = students.map(s => ({
+                        ...s,
+                        status: 'Absent',
+                        checkInTime: null
+                    }));
+                    saveStudentsToStorage();
+                    renderAll();
+                    updateSelectedStudentPreview();
+                    showToast('New attendance session started. All students set to Absent.', 'success');
+                }
+            );
+        }
+
+        function confirmClearAllData() {
+            openConfirmModal(
+                'Factory Reset All Data',
+                'This permanently deletes all enrolled students, fingerprint records, and saved attendance data from this browser.',
+                () => {
+                    students = [];
+                    monthlyLogs = {};
+                    localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem(MONTHLY_LOG_KEY);
+                    renderAll();
+                    updateSelectedStudentPreview();
+                    showToast('All local attendance data cleared.', 'warning');
+                }
+            );
+        }
+
+        // ============================================================================
+        // RENDERING STATS, DROPDOWN & ROSTER TABLE
+        // ============================================================================
+        function renderAll() {
+            renderStats();
+            renderStudentDropdown();
+            renderRosterTable();
+            if (isAdminLoggedIn) {
+                renderMonthlyTable();
+            }
+        }
+
+        function renderStats() {
+            const total = students.length;
+            const present = students.filter(s => s.status === 'Present').length;
+            const absent = total - present;
+            const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPresent').textContent = present;
+            document.getElementById('statAbsent').textContent = absent;
+            document.getElementById('statRate').textContent = `${rate}%`;
+        }
+
+        function renderStudentDropdown() {
+            const select = document.getElementById('checkinSelect');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">-- Choose Student from Roster --</option>';
+
+            students.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.id} — ${s.name} (${s.status})`;
+                select.appendChild(opt);
+            });
+
+            if (students.some(s => s.id === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderRosterTable() {
+            const tbody = document.getElementById('rosterTableBody');
+            const emptyState = document.getElementById('emptyRosterState');
+            const searchQuery = document.getElementById('rosterSearch').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            const filtered = students.filter(s => {
+                const matchesSearch = !searchQuery ||
+                    s.name.toLowerCase().includes(searchQuery) ||
+                    s.id.toLowerCase().includes(searchQuery);
+                const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
+                return matchesSearch && matchesStatus;
+            });
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+
+                const isPresent = s.status === 'Present';
+                const statusBadge = isPresent
+                    ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Present</span>'
+                    : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Absent</span>';
+
+                const bioBadge = s.biometricType === 'WebAuthn Hardware'
+                    ? '<span class="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200/70 px-2 py-0.5 rounded-md"><i class="ph-fill ph-fingerprint"></i>WebAuthn HW</span>'
+                    : '<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200/70 px-2 py-0.5 rounded-md"><i class="ph-fill ph-cpu"></i>Simulated</span>';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-mono text-xs font-semibold text-slate-700">${escapeHtml(s.id)}</td>
+                    <td class="py-3.5 px-5 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+                    <td class="py-3.5 px-5">${bioBadge}</td>
+                    <td class="py-3.5 px-5">${statusBadge}</td>
+                    <td class="py-3.5 px-5 font-mono text-xs text-slate-500">${s.checkInTime || '—'}</td>
+                    <td class="py-3.5 px-5 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="toggleStudentStatus('${escapeJs(s.id)}')" title="Toggle Present/Absent"
+                                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+                                Toggle
+                            </button>
+                            <button onclick="deleteStudent('${escapeJs(s.id)}')" title="Delete Student"
+                                class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                                <i class="ph-bold ph-trash text-base"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ============================================================================
+        // CSV EXPORT
+        // ============================================================================
+        function exportToCSV() {
+            if (students.length === 0) {
+                showToast('No attendance records to export.', 'warning');
+                return;
+            }
+
+            const headers = ['Student ID', 'Student Name', 'Biometric Type', 'Attendance Status', 'Check-In Time'];
+            const rows = students.map(s => [
+                s.id,
+                s.name,
+                s.biometricType,
+                s.status,
+                s.checkInTime || 'N/A'
+            ]);
+
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = `SE_A_Attendance_${dateStr}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`Exported ${students.length} student records to CSV.`, 'success');
+        }
+
+        // ============================================================================
+        // TOAST NOTIFICATIONS & CONFIRMATION MODAL
+        // ============================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+                error: 'bg-rose-900 text-rose-50 border-rose-700',
+                warning: 'bg-amber-900 text-amber-50 border-amber-700',
+                info: 'bg-slate-900 text-slate-100 border-slate-700'
+            };
+
+            const icons = {
+                success: 'ph-fill ph-check-circle text-emerald-400',
+                error: 'ph-fill ph-warning-circle text-rose-400',
+                warning: 'ph-fill ph-warning text-amber-400',
+                info: 'ph-fill ph-info text-blue-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="${icons[type] || icons.info} text-lg shrink-0"></i>
+                <span class="flex-grow">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openConfirmModal(title, message, onProceed) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+            const proceedBtn = document.getElementById('confirmProceedBtn');
+
+            const newCancel = cancelBtn.cloneNode(true);
+            const newProceed = proceedBtn.cloneNode(true);
+            cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
+            proceedBtn.parentNode.replaceChild(newProceed, proceedBtn);
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            newCancel.addEventListener('click', closeModal);
+            newProceed.addEventListener('click', () => {
+                closeModal();
+                if (typeof onProceed === 'function') onProceed();
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJs(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
